@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,17 +76,19 @@ fun PantallaInicio(
         },
     )
 
-    Contenido {
+    val listo = estado as? EstadoPaso1.Recibido
+    Contenido(
+        abajo = {
+            BotonPrincipal(
+                texto = "Siguiente  →",
+                habilitado = listo != null,
+                relleno = listo != null,
+            ) {
+                if (listo != null) alSiguiente(listo.mod)
+            }
+        },
+    ) {
         PasoUno(estado = estado, abrirSelector = abrirSelector)
-        Empuje()
-        val listo = estado as? EstadoPaso1.Recibido
-        BotonPrincipal(
-            texto = "Siguiente  →",
-            habilitado = listo != null,
-            relleno = listo != null,
-        ) {
-            if (listo != null) alSiguiente(listo.mod)
-        }
     }
 }
 
@@ -94,31 +97,41 @@ fun PasoUno(
     estado: EstadoPaso1,
     abrirSelector: (Boolean) -> Unit,
 ) {
+    val compacto = LocalCompacto.current
     Column(Modifier.fillMaxWidth()) {
         EncabezadoPaso(
             numero = 1,
             titulo = "Elige tu mod  (╹▽╹)",
             explicacion = "Mira el video: pulsa el cuadro de abajo y elige tu archivo .mcpack. Se manda solito a la app.",
         )
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(if (compacto) 10.dp else 14.dp))
         Box(
             Modifier
                 .fillMaxWidth()
+                .entradaInicio(retardoSeg = 0.42f, escalaInicial = 0.87f, desplazamientoDp = 16.dp)
                 .background(Color.Black.copy(alpha = 0.55f))
                 .border(1.dp, Borde),
         ) {
             TutorialDedo(Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(14.dp))
-        CajaMod(estado = estado, abrirSelector = abrirSelector)
+        Spacer(Modifier.height(if (compacto) 10.dp else 14.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .entradaInicio(retardoSeg = 0.58f, escalaInicial = 0.87f, desplazamientoDp = 16.dp),
+        ) {
+            CajaMod(estado = estado, abrirSelector = abrirSelector)
+        }
 
         val avisos = (estado as? EstadoPaso1.Recibido)?.mod?.avisos
         avisos?.forEach { aviso ->
             Text(
                 text = "• $aviso",
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier
+                    .padding(top = 6.dp)
+                    .entradaInicio(retardoSeg = 0.58f, escalaInicial = 0.94f, desplazamientoDp = 10.dp),
                 color = Tenue,
-                fontSize = 12.sp,
+                fontSize = if (compacto) 11.sp else 12.sp,
                 fontWeight = FontWeight.Light,
             )
         }
@@ -127,15 +140,16 @@ fun PasoUno(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .entradaInicio(retardoSeg = 0.66f, escalaInicial = 0.92f, desplazamientoDp = 10.dp)
                     .clickable { abrirSelector(true) }
-                    .padding(top = 12.dp, bottom = 4.dp),
+                    .padding(top = if (compacto) 8.dp else 12.dp, bottom = 2.dp),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = "¿No aparece tu archivo?",
                     color = MuyTenue,
-                    fontSize = 12.sp,
+                    fontSize = if (compacto) 11.sp else 12.sp,
                     fontWeight = FontWeight.Light,
                 )
                 Spacer(Modifier.width(6.dp))
@@ -151,7 +165,7 @@ fun PasoUno(
                         )
                     },
                     color = Tenue,
-                    fontSize = 12.sp,
+                    fontSize = if (compacto) 11.sp else 12.sp,
                     fontWeight = FontWeight.Normal,
                 )
             }
@@ -164,14 +178,15 @@ private fun CajaMod(
     estado: EstadoPaso1,
     abrirSelector: (Boolean) -> Unit,
 ) {
+    val compacto = LocalCompacto.current
     val leyendo = estado is EstadoPaso1.Leyendo
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(ALTO_CAJA)
+            .heightIn(min = if (compacto) 88.dp else ALTO_CAJA)
             .marcoFino(fuerte = true)
             .clickable(enabled = !leyendo) { abrirSelector(false) }
-            .padding(horizontal = 18.dp),
+            .padding(horizontal = if (compacto) 14.dp else 18.dp, vertical = if (compacto) 10.dp else 14.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
         AnimatedContent(
@@ -184,16 +199,16 @@ private fun CajaMod(
             when (e) {
                 EstadoPaso1.Vacio -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconoMas()
-                        Spacer(Modifier.width(18.dp))
+                        IconoMas(if (compacto) 40.dp else 48.dp)
+                        Spacer(Modifier.width(if (compacto) 14.dp else 18.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = "Pulsa y elige tu mod",
                                 color = Color.White,
-                                fontSize = 19.sp,
+                                fontSize = if (compacto) 16.sp else 19.sp,
                                 fontWeight = FontWeight.Light,
                             )
-                            Spacer(Modifier.height(5.dp))
+                            Spacer(Modifier.height(if (compacto) 3.dp else 5.dp))
                             Etiqueta("mcpack · mcaddon · mcworld", color = Tenue)
                         }
                         FlechaFina(color = Color.White.copy(alpha = 0.7f))
@@ -202,18 +217,18 @@ private fun CajaMod(
                 is EstadoPaso1.Leyendo -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(
-                            modifier = Modifier.size(44.dp),
+                            modifier = Modifier.size(if (compacto) 36.dp else 44.dp),
                             color = Color.White,
                             strokeWidth = 0.8.dp,
                             trackColor = Color.White.copy(alpha = 0.12f),
                         )
-                        Spacer(Modifier.width(18.dp))
+                        Spacer(Modifier.width(if (compacto) 14.dp else 18.dp))
                         Column {
                             Etiqueta("Recibiendo")
                             Text(
                                 text = e.nombreArchivo,
                                 color = Tenue,
-                                fontSize = 15.sp,
+                                fontSize = if (compacto) 13.sp else 15.sp,
                                 fontWeight = FontWeight.Light,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -225,20 +240,21 @@ private fun CajaMod(
                 is EstadoPaso1.Fallo -> {
                     Column {
                         Etiqueta("No se pudo leer")
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = e.mensaje,
                             color = Color.White,
-                            fontSize = 14.sp,
+                            fontSize = if (compacto) 12.sp else 14.sp,
                             fontWeight = FontWeight.Light,
-                            maxLines = 2,
+                            lineHeight = if (compacto) 16.sp else 19.sp,
+                            maxLines = 4,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Spacer(Modifier.height(4.dp))
+                        Spacer(Modifier.height(3.dp))
                         Text(
                             text = "Toca para elegir otro archivo",
                             color = Tenue,
-                            fontSize = 12.sp,
+                            fontSize = if (compacto) 11.sp else 12.sp,
                             fontWeight = FontWeight.Light,
                         )
                     }
@@ -249,7 +265,7 @@ private fun CajaMod(
 }
 
 @Composable
-fun IconoMas() {
+fun IconoMas(tam: androidx.compose.ui.unit.Dp = 48.dp) {
     val latido by rememberInfiniteTransition("latido").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -258,7 +274,7 @@ fun IconoMas() {
         ),
         label = "l",
     )
-    Canvas(Modifier.size(48.dp)) {
+    Canvas(Modifier.size(tam)) {
         val r = size.minDimension / 2f
         val pelo = 1.dp.toPx()
         drawCircle(
@@ -282,13 +298,14 @@ fun IconoMas() {
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 fun ModRecibidoContenido(mod: ModRecibido) {
+    val compacto = LocalCompacto.current
     val portada = remember(mod.portadaPng) {
         mod.portadaPng?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
-                .size(56.dp)
+                .size(if (compacto) 46.dp else 56.dp)
                 .background(Color.Black.copy(alpha = 0.5f))
                 .border(0.75.dp, Color.White.copy(alpha = 0.6f))
                 .padding(3.dp),
@@ -309,15 +326,15 @@ fun ModRecibidoContenido(mod: ModRecibido) {
                 )
             }
         }
-        Spacer(Modifier.width(18.dp))
+        Spacer(Modifier.width(if (compacto) 12.dp else 18.dp))
         Column(Modifier.weight(1f)) {
             Etiqueta("✓  Recibido", color = Color.White)
             Text(
                 text = mod.titulo,
                 color = Color.White,
-                fontSize = 17.sp,
+                fontSize = if (compacto) 15.sp else 17.sp,
                 fontWeight = FontWeight.Normal,
-                lineHeight = 21.sp,
+                lineHeight = if (compacto) 18.sp else 21.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -330,18 +347,18 @@ fun ModRecibidoContenido(mod: ModRecibido) {
             Text(
                 text = detalle,
                 color = Tenue,
-                fontSize = 12.sp,
+                fontSize = if (compacto) 11.sp else 12.sp,
                 fontWeight = FontWeight.Light,
-                lineHeight = 16.sp,
+                lineHeight = if (compacto) 14.sp else 16.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = "${mod.nombreArchivo}  ·  toca para cambiarlo",
                 color = Color.White.copy(alpha = 0.45f),
-                fontSize = 11.sp,
+                fontSize = if (compacto) 10.sp else 11.sp,
                 fontWeight = FontWeight.Light,
-                lineHeight = 14.sp,
+                lineHeight = if (compacto) 13.sp else 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

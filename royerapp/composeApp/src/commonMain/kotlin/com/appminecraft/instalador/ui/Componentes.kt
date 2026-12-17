@@ -2,7 +2,9 @@ package com.appminecraft.instalador.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -32,6 +34,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -40,7 +43,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +57,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -62,8 +65,14 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +86,29 @@ val Linea = Color.White.copy(alpha = 0.18f)
 private val NOMBRES_PASOS = listOf("Elige", "Revisa", "Instala", "Juega")
 
 val LocalCabe = compositionLocalOf { true }
+val LocalCompacto = compositionLocalOf { false }
+val LocalRelojInicio = compositionLocalOf { 2f }
+
+private val EASE_ENTRADA = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
+
+@Composable
+fun Modifier.entradaInicio(
+    retardoSeg: Float,
+    duracionSeg: Float = 0.95f,
+    escalaInicial: Float = 0.88f,
+    desplazamientoDp: Dp = 14.dp,
+): Modifier {
+    val t = LocalRelojInicio.current
+    val bruto = ((t - retardoSeg) / duracionSeg).coerceIn(0f, 1f)
+    val p = EASE_ENTRADA.transform(bruto)
+    return this.graphicsLayer {
+        alpha = p
+        val s = escalaInicial + (1f - escalaInicial) * p
+        scaleX = s
+        scaleY = s
+        translationY = (1f - p) * desplazamientoDp.toPx()
+    }
+}
 
 @Composable
 fun Marco(
@@ -84,60 +116,84 @@ fun Marco(
     titulo: String = "Sigue los pasos para instalar tu mod",
     contenido: @Composable () -> Unit,
 ) {
+    val relojInicio = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        relojInicio.animateTo(2.0f, tween(2000, easing = LinearEasing))
+    }
+
     Box(Modifier.fillMaxSize()) {
         Fondo()
-        BoxWithConstraints(
-            Modifier
-                .fillMaxSize()
-                .windowInsetsPadding(WindowInsets.safeDrawing),
-        ) {
-            val cabe = maxHeight >= 720.dp
-            Column(
+        CompositionLocalProvider(LocalRelojInicio provides relojInicio.value) {
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (cabe) Modifier else Modifier.verticalScroll(rememberScrollState()))
-                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
+                val fontScale = LocalDensity.current.fontScale
+                val compacto = maxHeight < 790.dp || fontScale > 1.05f
+                val padV = if (compacto) 12.dp else 18.dp
+
                 Column(
                     modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth()
-                        .then(if (cabe) Modifier.weight(1f) else Modifier),
+                        .fillMaxSize()
+                        .padding(horizontal = 20.dp, vertical = padV),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    Text(
-                        text = "Instalador de \"mods\" Bedrock",
-                        color = Tenue,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Light,
-                        letterSpacing = 2.sp,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    AnimatedContent(
-                        targetState = titulo,
-                        transitionSpec = {
-                            fadeIn(tween(500, delayMillis = 150)) togetherWith fadeOut(tween(250))
-                        },
-                    ) { t ->
-                        Text(
-                            text = t,
-                            color = Color.White,
-                            fontSize = 34.sp,
-                            fontWeight = FontWeight.ExtraLight,
-                            lineHeight = 40.sp,
-                            minLines = 2,
-                        )
-                    }
-                    Spacer(Modifier.height(18.dp))
-                    BarraPasos(paso)
-                    Spacer(Modifier.height(22.dp))
-                    CompositionLocalProvider(LocalCabe provides cabe) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 460.dp)
+                            .fillMaxWidth()
+                            .weight(1f),
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .entradaInicio(retardoSeg = 0.10f, escalaInicial = 0.93f, desplazamientoDp = 10.dp),
+                        ) {
+                            Text(
+                                text = "Instalador de \"mods\" Bedrock",
+                                color = Tenue,
+                                fontSize = if (compacto) 11.sp else 13.sp,
+                                fontWeight = FontWeight.Light,
+                                letterSpacing = if (compacto) 1.6.sp else 2.sp,
+                            )
+                            Spacer(Modifier.height(if (compacto) 4.dp else 8.dp))
+                            AnimatedContent(
+                                targetState = titulo,
+                                modifier = Modifier.animateContentSize(tween(300)),
+                                transitionSpec = {
+                                    fadeIn(tween(500, delayMillis = 150)) togetherWith fadeOut(tween(250))
+                                },
+                            ) { t ->
+                                Text(
+                                    text = t,
+                                    color = Color.White,
+                                    fontSize = if (compacto) 25.sp else 32.sp,
+                                    fontWeight = FontWeight.ExtraLight,
+                                    lineHeight = if (compacto) 29.sp else 38.sp,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(if (compacto) 10.dp else 16.dp))
                         Box(
                             Modifier
                                 .fillMaxWidth()
-                                .then(if (cabe) Modifier.weight(1f) else Modifier),
+                                .entradaInicio(retardoSeg = 0.22f, escalaInicial = 0.94f, desplazamientoDp = 10.dp),
                         ) {
-                            contenido()
+                            BarraPasos(paso)
+                        }
+                        Spacer(Modifier.height(if (compacto) 12.dp else 18.dp))
+                        CompositionLocalProvider(
+                            LocalCabe provides true,
+                            LocalCompacto provides compacto,
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                            ) {
+                                contenido()
+                            }
                         }
                     }
                 }
@@ -147,20 +203,44 @@ fun Marco(
 }
 
 @Composable
-fun Contenido(contenido: @Composable ColumnScope.() -> Unit) {
-    val cabe = LocalCabe.current
-    Column(
-        modifier = if (cabe) Modifier.fillMaxSize() else Modifier.fillMaxWidth(),
-        content = contenido,
-    )
+fun Contenido(
+    abajo: (@Composable ColumnScope.() -> Unit)? = null,
+    centrarCuerpo: Boolean = false,
+    contenido: @Composable ColumnScope.() -> Unit,
+) {
+    val compacto = LocalCompacto.current
+    Column(Modifier.fillMaxSize()) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+        ) {
+            val minAlto = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = minAlto)
+                    .padding(bottom = if (abajo != null) (if (compacto) 4.dp else 8.dp) else 0.dp),
+                verticalArrangement = if (centrarCuerpo) Arrangement.SpaceBetween else Arrangement.Top,
+                content = contenido,
+            )
+        }
+        if (abajo != null) {
+            Spacer(Modifier.height(if (compacto) 8.dp else 10.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .entradaInicio(retardoSeg = 0.72f, escalaInicial = 0.89f, desplazamientoDp = 12.dp),
+                content = abajo,
+            )
+        }
+    }
 }
 
 @Composable
 fun ColumnScope.Empuje(minimo: Dp = 14.dp) {
     Spacer(Modifier.height(minimo))
-    if (LocalCabe.current) {
-        Spacer(Modifier.weight(1f))
-    }
 }
 
 @Composable
@@ -235,42 +315,71 @@ fun BarraPasos(paso: Int) {
 }
 
 @Composable
+fun CirculoNumero(
+    numero: Int,
+    tam: Dp,
+) {
+    val medidor = rememberTextMeasurer()
+    val fuente = fuenteOutfit()
+    val tamFuente = (tam.value * 0.48f).sp
+    Canvas(Modifier.size(tam)) {
+        val g = 1.dp.toPx()
+        drawCircle(
+            color = Color.White,
+            radius = (size.minDimension - g) / 2f,
+            style = Stroke(g),
+        )
+        val res = medidor.measure(
+            text = numero.toString(),
+            style = TextStyle(
+                color = Color.White,
+                fontSize = tamFuente,
+                fontWeight = FontWeight.Normal,
+                fontFamily = fuente,
+            ),
+            maxLines = 1,
+        )
+        // Centrado óptico real usando la línea base del dígito (cap-height de Outfit ≈ 0.71 * fontSize)
+        val fontPx = tamFuente.toPx()
+        val x = (size.width - res.size.width) / 2f
+        val centroVisualY = res.firstBaseline - fontPx * 0.355f
+        val y = size.height / 2f - centroVisualY
+        drawText(res, topLeft = Offset(x, y))
+    }
+}
+
+@Composable
 fun EncabezadoPaso(
     numero: Int,
     titulo: String,
     explicacion: String? = null,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .border(1.dp, Color.White, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
+    val compacto = LocalCompacto.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .entradaInicio(retardoSeg = 0.30f, escalaInicial = 0.92f, desplazamientoDp = 12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            CirculoNumero(numero = numero, tam = if (compacto) 22.dp else 26.dp)
+            Spacer(Modifier.width(if (compacto) 10.dp else 12.dp))
             Text(
-                text = numero.toString(),
+                text = titulo,
                 color = Color.White,
-                fontSize = 13.sp,
+                fontSize = if (compacto) 16.sp else 19.sp,
                 fontWeight = FontWeight.Normal,
             )
         }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = titulo,
-            color = Color.White,
-            fontSize = 19.sp,
-            fontWeight = FontWeight.Normal,
-        )
-    }
-    if (explicacion != null) {
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = explicacion,
-            color = Tenue,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Light,
-            lineHeight = 20.sp,
-        )
+        if (explicacion != null) {
+            Spacer(Modifier.height(if (compacto) 4.dp else 6.dp))
+            Text(
+                text = explicacion,
+                color = Tenue,
+                fontSize = if (compacto) 12.sp else 14.sp,
+                fontWeight = FontWeight.Light,
+                lineHeight = if (compacto) 16.sp else 20.sp,
+            )
+        }
     }
 }
 
@@ -280,13 +389,16 @@ fun Etiqueta(
     modifier: Modifier = Modifier,
     color: Color = MuyTenue,
 ) {
+    val compacto = LocalCompacto.current
     Text(
         text = texto.uppercase(),
         modifier = modifier,
         color = color,
-        fontSize = 10.sp,
+        fontSize = if (compacto) 9.sp else 10.sp,
         fontWeight = FontWeight.Normal,
-        letterSpacing = 2.5.sp,
+        letterSpacing = if (compacto) 1.8.sp else 2.5.sp,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
     )
 }
 
@@ -406,9 +518,10 @@ fun BotonPrincipal(
         else -> Modifier.border(0.75.dp, Color.White.copy(alpha = 0.22f))
     }
 
+    val compacto = LocalCompacto.current
     Box(
         modifier = modifier
-            .height(52.dp)
+            .height(if (compacto) 46.dp else 52.dp)
             .scale(escala)
             .background(fondo)
             .then(decoracion)
@@ -424,12 +537,12 @@ fun BotonPrincipal(
             Text(
                 text = limpio.uppercase(),
                 color = tinta,
-                fontSize = 13.sp,
+                fontSize = if (compacto) 12.sp else 13.sp,
                 fontWeight = if (relleno) FontWeight.Medium else FontWeight.Normal,
-                letterSpacing = 2.8.sp,
+                letterSpacing = if (compacto) 2.2.sp else 2.8.sp,
             )
             if (flecha) {
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(if (compacto) 10.dp else 14.dp))
                 FlechaFina(
                     color = tinta,
                     modifier = Modifier.offset(x = if (habilitado) (4f * dx).dp else 0.dp),
@@ -458,9 +571,10 @@ fun FlechaFina(
 
 @Composable
 fun BotonAtras(alPulsar: () -> Unit) {
+    val compacto = LocalCompacto.current
     Box(
         modifier = Modifier
-            .size(52.dp)
+            .size(if (compacto) 46.dp else 52.dp)
             .background(Color.Black.copy(alpha = 0.4f))
             .marcoFino(fondo = false)
             .clickable(onClick = alPulsar),
@@ -472,14 +586,15 @@ fun BotonAtras(alPulsar: () -> Unit) {
 
 @Composable
 fun BotonTexto(texto: String, alPulsar: () -> Unit) {
+    val compacto = LocalCompacto.current
     Text(
         text = texto.uppercase(),
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = alPulsar)
-            .padding(vertical = 12.dp),
+            .padding(vertical = if (compacto) 8.dp else 12.dp),
         color = Tenue,
-        fontSize = 11.sp,
+        fontSize = if (compacto) 10.sp else 11.sp,
         fontWeight = FontWeight.Normal,
         letterSpacing = 2.sp,
         textAlign = TextAlign.Center,
@@ -516,50 +631,65 @@ fun MarcaTrazo(
                 style = Stroke(g),
             )
             val t = ((p.value - 0.45f) / 0.55f).coerceIn(0f, 1f)
-            if (t <= 0f || ok == null) return@Canvas
+            if (t <= 0f) return@Canvas
 
             val w = size.width
             val h = size.height
-            val ruta = Path().apply {
-                if (ok) {
-                    moveTo(w * 0.3f, h * 0.52f)
-                    lineTo(w * 0.44f, h * 0.66f)
-                    lineTo(w * 0.71f, h * 0.36f)
-                } else {
-                    moveTo(w * 0.35f, h * 0.35f)
-                    lineTo(w * 0.65f, h * 0.65f)
-                    moveTo(w * 0.65f, h * 0.35f)
-                    lineTo(w * 0.35f, h * 0.65f)
+            val trazo = Stroke(
+                width = g * 1.3f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round,
+            )
+
+            when (ok) {
+                true -> {
+                    // Palomita centrada ópticamente en (0.505, 0.50)
+                    val ruta = Path().apply {
+                        moveTo(w * 0.29f, h * 0.51f)
+                        lineTo(w * 0.44f, h * 0.65f)
+                        lineTo(w * 0.72f, h * 0.35f)
+                    }
+                    val med = PathMeasure().apply { setPath(ruta, false) }
+                    val parcial = Path()
+                    med.getSegment(0f, med.length * t, parcial, true)
+                    drawPath(path = parcial, color = Color.White, style = trazo)
+                }
+                false -> {
+                    val parcial = Path().apply {
+                        moveTo(w * 0.35f, h * 0.35f)
+                        lineTo((0.35f + t * 0.30f) * w, (0.35f + t * 0.30f) * h)
+                        moveTo(w * 0.65f, h * 0.35f)
+                        lineTo((0.65f - t * 0.30f) * w, (0.35f + t * 0.30f) * h)
+                    }
+                    drawPath(path = parcial, color = Color.White, style = trazo)
+                }
+                null -> {
+                    // Signo "?" vectorial centrado exactamente en el círculo (sin depender de métricas de fuente)
+                    val gancho = Path().apply {
+                        arcTo(
+                            rect = Rect(w * 0.385f, h * 0.27f, w * 0.615f, h * 0.50f),
+                            startAngleDegrees = 195f,
+                            sweepAngleDegrees = 255f,
+                            forceMoveTo = false,
+                        )
+                        lineTo(w * 0.50f, h * 0.575f)
+                    }
+                    val med = PathMeasure().apply { setPath(gancho, false) }
+                    val parcial = Path()
+                    val tGancho = (t / 0.80f).coerceIn(0f, 1f)
+                    med.getSegment(0f, med.length * tGancho, parcial, true)
+                    drawPath(path = parcial, color = Color.White, style = trazo)
+
+                    val tPunto = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
+                    if (tPunto > 0f) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = tPunto),
+                            radius = (g * 0.85f).coerceAtLeast(1.1.dp.toPx()),
+                            center = Offset(w * 0.50f, h * 0.705f),
+                        )
+                    }
                 }
             }
-            val med = PathMeasure().apply { setPath(ruta, false) }
-            val parcial = Path()
-            if (ok) {
-                med.getSegment(0f, med.length * t, parcial, true)
-            } else {
-                parcial.moveTo(w * 0.35f, h * 0.35f)
-                parcial.lineTo((0.35f + t * 0.3f) * w, (0.35f + t * 0.3f) * h)
-                parcial.moveTo(w * 0.65f, h * 0.35f)
-                parcial.lineTo((0.65f - t * 0.3f) * w, (0.35f + t * 0.3f) * h)
-            }
-            drawPath(
-                path = parcial,
-                color = Color.White,
-                style = Stroke(
-                    width = g * 1.3f,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round,
-                ),
-            )
-        }
-        if (ok == null) {
-            Text(
-                text = "?",
-                modifier = Modifier.alpha(((p.value - 0.45f) / 0.55f).coerceIn(0f, 1f)),
-                color = Color.White,
-                fontSize = (tam.value * 0.5f).sp,
-                fontWeight = FontWeight.Light,
-            )
         }
     }
 }
@@ -590,10 +720,11 @@ fun <T> Segmentos(
     etiqueta: (T) -> String,
     alElegir: (T) -> Unit,
 ) {
+    val compacto = LocalCompacto.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(38.dp)
+            .height(if (compacto) 34.dp else 38.dp)
             .border(0.75.dp, Color.White.copy(alpha = 0.45f)),
     ) {
         opciones.forEachIndexed { idx, op ->
@@ -625,9 +756,9 @@ fun <T> Segmentos(
                 Text(
                     text = etiqueta(op),
                     color = tinta,
-                    fontSize = 12.sp,
+                    fontSize = if (compacto) 11.sp else 12.sp,
                     fontWeight = if (sel) FontWeight.Medium else FontWeight.Light,
-                    letterSpacing = 0.5.sp,
+                    letterSpacing = if (compacto) 0.2.sp else 0.5.sp,
                     textAlign = TextAlign.Center,
                     maxLines = 1,
                 )

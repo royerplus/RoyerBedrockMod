@@ -115,10 +115,11 @@ fun TutorialDedo(modifier: Modifier = Modifier) {
         label = "t",
     )
 
+    val compacto = LocalCompacto.current
     Canvas(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(16f / 9f)
+            .aspectRatio(if (compacto) 2.05f else 16f / 9f)
             .clipToBounds(),
     ) {
         escena(t, mano, Texto(medidor, fuente))
@@ -394,8 +395,8 @@ private fun DrawScope.descargas(
                 cubo(Offset(fx, 86f), 5f, 1f)
 
                 with(tx) {
-                    escribir(nombre, x + 4f, 108f, 6.5.sp, alfa = 0.95f, ancho = CH)
-                    escribir(peso, x + 4f, 119f, 6.sp, alfa = 0.5f, peso = FontWeight.Light)
+                    escribir(nombre, x + 4f, 108f, 5.8.sp, alfa = 0.95f, ancho = TILE_W - 8f)
+                    escribir(peso, x + 4f, 119f, 5.8.sp, alfa = 0.5f, peso = FontWeight.Light)
                 }
 
                 if (sel && marcado > 0.01f) {
@@ -406,14 +407,14 @@ private fun DrawScope.descargas(
                     )
                     drawLine(
                         color = Color.Black.copy(alpha = marcado),
-                        start = Offset(x + 7.3f, 68.2f),
-                        end = Offset(x + 9.3f, 70.2f),
+                        start = Offset(x + 7.2f, 68.0f),
+                        end = Offset(x + 9.2f, 70.0f),
                         strokeWidth = 1.2f,
                     )
                     drawLine(
                         color = Color.Black.copy(alpha = marcado),
-                        start = Offset(x + 9.3f, 70.2f),
-                        end = Offset(x + 13f, 66f),
+                        start = Offset(x + 9.2f, 70.0f),
+                        end = Offset(x + 12.8f, 66.0f),
                         strokeWidth = 1.2f,
                     )
                 }

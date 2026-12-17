@@ -49,7 +49,7 @@ fun ListaMods(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xF2050608))
+            .background(Color(0xFC07090D))
             .border(1.dp, Color.White)
             .padding(18.dp),
     ) {
@@ -202,7 +202,7 @@ fun AvisoPermisoArchivos(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xF2050608))
+            .background(Color(0xFC07090D))
             .border(1.dp, Color.White)
             .padding(20.dp),
     ) {

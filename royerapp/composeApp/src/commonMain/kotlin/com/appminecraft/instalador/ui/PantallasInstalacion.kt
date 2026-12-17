@@ -93,17 +93,53 @@ fun PantallaRevision(
         }
     }
 
-    Contenido {
+    val r = revision
+    val bloqueado = fallo != null || (r != null && r.bloqueado)
+
+    Contenido(
+        abajo = {
+            if (bloqueado) {
+                BotonTexto(if (fallo != null) "Intentar otra vez" else "Revisar otra vez") {
+                    intento++
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BotonAtras(alAtras)
+                Spacer(Modifier.width(10.dp))
+                val textoBoton = if (r?.metodo == Metodo.ABRIR_CON_MINECRAFT) {
+                    "Mandar a Minecraft  →"
+                } else {
+                    "Instalar  →"
+                }
+                val puede = r != null && !r.bloqueado
+                BotonPrincipal(
+                    texto = textoBoton,
+                    habilitado = puede,
+                    relleno = puede,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    if (r != null) alInstalar(r, decisiones.toList())
+                }
+            }
+        },
+    ) {
+        val compacto = LocalCompacto.current
         EncabezadoPaso(
             numero = 2,
             titulo = "Revisamos tu mod",
             explicacion = "Que tu Minecraft lo aguante y que no lo tengas ya.",
         )
-        Spacer(Modifier.height(14.dp))
-        ResumenMod(mod)
-        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(if (compacto) 8.dp else 14.dp))
+        Box(Modifier.fillMaxWidth().entradaInicio(retardoSeg = 0.40f, escalaInicial = 0.91f, desplazamientoDp = 14.dp)) {
+            ResumenMod(mod)
+        }
+        Spacer(Modifier.height(if (compacto) 10.dp else 18.dp))
 
-        val r = revision
         val fase = when {
             fallo != null -> 0
             r == null -> 1
@@ -153,15 +189,15 @@ fun PantallaRevision(
                     if (r != null) {
                         Column {
                             Etiqueta("Revisión")
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(if (compacto) 6.dp else 10.dp))
                             LineaRevision(r, mod)
                             val avisos = r.avisos.filter { it.nivel == Nivel.ERROR || it.nivel == Nivel.AVISO }
                             avisos.take(2).forEach { a ->
-                                Spacer(Modifier.height(8.dp))
+                                Spacer(Modifier.height(if (compacto) 6.dp else 8.dp))
                                 TextoAviso(a)
                             }
                             r.duplicados.take(1).forEachIndexed { idx, d ->
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(if (compacto) 10.dp else 16.dp))
                                 val elegida = decisiones.getOrElse(idx) { d.porDefecto }
                                 PreguntaDuplicado(d, elegida) { nueva ->
                                     if (idx < decisiones.size) decisiones[idx] = nueva
@@ -170,38 +206,6 @@ fun PantallaRevision(
                         }
                     }
                 }
-            }
-        }
-
-        Empuje()
-
-        val bloqueado = fallo != null || (r != null && r.bloqueado)
-        if (bloqueado) {
-            BotonTexto(if (fallo != null) "Intentar otra vez" else "Revisar otra vez") {
-                intento++
-            }
-            Spacer(Modifier.height(4.dp))
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BotonAtras(alAtras)
-            Spacer(Modifier.width(10.dp))
-            val textoBoton = if (r?.metodo == Metodo.ABRIR_CON_MINECRAFT) {
-                "Mandar a Minecraft  →"
-            } else {
-                "Instalar  →"
-            }
-            val puede = r != null && !r.bloqueado
-            BotonPrincipal(
-                texto = textoBoton,
-                habilitado = puede,
-                relleno = puede,
-                modifier = Modifier.weight(1f),
-            ) {
-                if (r != null) alInstalar(r, decisiones.toList())
             }
         }
     }
@@ -250,6 +254,8 @@ fun LineaRevision(r: Revision, mod: ModRecibido) {
         ),
     )
 
+    val compacto = LocalCompacto.current
+    val tamMarca = if (compacto) 19.dp else 22.dp
     Column {
         filas.forEachIndexed { idx, (ok, titulo, detalle) ->
             Aparece(retardo = idx * 160 + 120) {
@@ -260,11 +266,11 @@ fun LineaRevision(r: Revision, mod: ModRecibido) {
                 ) {
                     Column(
                         modifier = Modifier
-                            .width(22.dp)
+                            .width(tamMarca)
                             .fillMaxHeight(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        MarcaTrazo(ok = ok, tam = 22.dp, retardo = idx * 160 + 200)
+                        MarcaTrazo(ok = ok, tam = tamMarca, retardo = idx * 160 + 200)
                         if (idx < filas.lastIndex) {
                             Box(
                                 Modifier
@@ -274,27 +280,27 @@ fun LineaRevision(r: Revision, mod: ModRecibido) {
                             )
                         }
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(if (compacto) 10.dp else 14.dp))
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .padding(bottom = if (idx < filas.lastIndex) 12.dp else 0.dp),
+                            .padding(bottom = if (idx < filas.lastIndex) (if (compacto) 6.dp else 12.dp) else 0.dp),
                     ) {
                         Text(
                             text = titulo,
                             modifier = Modifier.padding(top = 1.dp),
                             color = Color.White.copy(alpha = if (ok == false) 1.0f else 0.92f),
-                            fontSize = 14.sp,
-                            lineHeight = 18.sp,
+                            fontSize = if (compacto) 12.5.sp else 14.sp,
+                            lineHeight = if (compacto) 15.sp else 18.sp,
                             fontWeight = if (ok == false) FontWeight.Normal else FontWeight.Light,
                         )
                         if (detalle != null) {
                             Text(
                                 text = detalle,
                                 color = MuyTenue,
-                                fontSize = 12.sp,
+                                fontSize = if (compacto) 10.5.sp else 12.sp,
                                 fontWeight = FontWeight.Light,
-                                lineHeight = 16.sp,
+                                lineHeight = if (compacto) 13.sp else 16.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -339,9 +345,10 @@ fun PreguntaDuplicado(
     elegida: AccionDuplicado,
     alElegir: (AccionDuplicado) -> Unit,
 ) {
+    val compacto = LocalCompacto.current
     Column(Modifier.fillMaxWidth()) {
         Etiqueta("Una pregunta")
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(if (compacto) 3.dp else 6.dp))
         val pregunta = d.pregunta ?: buildString {
             append("Ya tienes ")
             append(d.nombreInstalado)
@@ -353,12 +360,13 @@ fun PreguntaDuplicado(
         Text(
             text = pregunta,
             color = Color.White,
-            fontSize = 15.sp,
+            fontSize = if (compacto) 13.sp else 15.sp,
             fontWeight = FontWeight.Light,
+            lineHeight = if (compacto) 17.sp else 20.sp,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(if (compacto) 6.dp else 10.dp))
         Segmentos(
             opciones = d.opciones,
             elegida = elegida,
@@ -372,7 +380,7 @@ fun PreguntaDuplicado(
             },
             alElegir = alElegir,
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(if (compacto) 4.dp else 8.dp))
         AnimatedContent(
             targetState = elegida,
             transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) },
@@ -386,9 +394,9 @@ fun PreguntaDuplicado(
             Text(
                 text = desc,
                 color = MuyTenue,
-                fontSize = 12.sp,
+                fontSize = if (compacto) 11.sp else 12.sp,
                 fontWeight = FontWeight.Light,
-                lineHeight = 16.sp,
+                lineHeight = if (compacto) 14.sp else 16.sp,
                 maxLines = 2,
             )
         }
@@ -398,6 +406,7 @@ fun PreguntaDuplicado(
 @OptIn(ExperimentalResourceApi::class)
 @Composable
 fun ResumenMod(mod: ModRecibido) {
+    val compacto = LocalCompacto.current
     val portada = remember(mod.portadaPng) {
         mod.portadaPng?.let { runCatching { it.decodeToImageBitmap() }.getOrNull() }
     }
@@ -405,12 +414,12 @@ fun ResumenMod(mod: ModRecibido) {
         modifier = Modifier
             .fillMaxWidth()
             .marcoFino()
-            .padding(12.dp),
+            .padding(if (compacto) 9.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(if (compacto) 38.dp else 46.dp)
                 .border(0.75.dp, Color.White.copy(alpha = 0.5f))
                 .padding(2.dp),
             contentAlignment = Alignment.Center,
@@ -431,12 +440,12 @@ fun ResumenMod(mod: ModRecibido) {
                 )
             }
         }
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(if (compacto) 10.dp else 14.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 text = mod.titulo,
                 color = Color.White,
-                fontSize = 16.sp,
+                fontSize = if (compacto) 14.sp else 16.sp,
                 fontWeight = FontWeight.Light,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -450,7 +459,7 @@ fun ResumenMod(mod: ModRecibido) {
             Text(
                 text = detalle,
                 color = MuyTenue,
-                fontSize = 12.sp,
+                fontSize = if (compacto) 11.sp else 12.sp,
                 fontWeight = FontWeight.Light,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -517,111 +526,122 @@ fun PantallaInstalando(
         label = "o",
     )
 
-    Contenido {
-        EncabezadoPaso(
-            numero = 3,
-            titulo = if (revision.metodo == Metodo.COPIAR) "Instalando tu mod" else "Mandando tu mod",
-            explicacion = "No cierres la app, es rapidito.",
-        )
-        Spacer(Modifier.height(14.dp))
-        ResumenMod(mod)
-        Empuje()
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .size(210.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val g = 1.dp.toPx()
-                val r = size.minDimension / 2f - 8.dp.toPx()
-                val tl = Offset(center.x - r, center.y - r)
-                val sz = Size(r * 2f, r * 2f)
-
-                for (k in 0 until 60) {
-                    val a = ((k * 6f - 90f) * PI_F) / 180f
-                    val largo = (if (k % 5 == 0) 7.dp else 3.dp).toPx()
-                    val r1 = r + 5.dp.toPx()
-                    val r2 = r1 + 0.4f * largo
-                    val activo = k / 60f <= suave
-                    drawLine(
-                        color = Color.White.copy(alpha = if (activo) 0.6f else 0.15f),
-                        start = Offset(center.x + cos(a) * r1, center.y + sin(a) * r1),
-                        end = Offset(center.x + cos(a) * r2, center.y + sin(a) * r2),
-                        strokeWidth = 0.75.dp.toPx(),
-                    )
-                }
-
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.12f),
-                    radius = r,
-                    style = Stroke(g),
-                )
-                drawArc(
-                    color = Color.White,
-                    startAngle = -90f,
-                    sweepAngle = suave * 360f,
-                    useCenter = false,
-                    topLeft = tl,
-                    size = sz,
-                    style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round),
-                )
-
-                val a2 = (giro * PI_F) / 180f
-                val ri = r - 14.dp.toPx()
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.7f),
-                    radius = 1.6.dp.toPx(),
-                    center = Offset(center.x + cos(a2) * ri, center.y + sin(a2) * ri),
-                )
-                drawCircle(
-                    color = Color.White.copy(alpha = 0.06f),
-                    radius = ri,
-                    style = Stroke(g),
-                )
-            }
-
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = (suave * 100f).toInt().toString(),
-                        color = Color.White,
-                        fontSize = 54.sp,
-                        fontWeight = FontWeight.ExtraLight,
-                        lineHeight = 56.sp,
-                    )
-                    Text(
-                        text = "%",
-                        modifier = Modifier.padding(start = 2.dp, bottom = 10.dp),
-                        color = Tenue,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.ExtraLight,
-                    )
-                }
-                Etiqueta(if (revision.metodo == Metodo.COPIAR) "Instalando" else "Preparando")
-            }
-        }
-
-        Spacer(Modifier.height(18.dp))
-        AnimatedContent(
-            targetState = texto,
-            modifier = Modifier.fillMaxWidth(),
-            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) },
-        ) { t ->
-            Text(
-                text = t,
-                modifier = Modifier.fillMaxWidth(),
-                color = Tenue,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Light,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+    Contenido(centrarCuerpo = true) {
+        val compacto = LocalCompacto.current
+        Column(Modifier.fillMaxWidth()) {
+            EncabezadoPaso(
+                numero = 3,
+                titulo = if (revision.metodo == Metodo.COPIAR) "Instalando tu mod" else "Mandando tu mod",
+                explicacion = "No cierres la app, es rapidito.",
             )
+            Spacer(Modifier.height(if (compacto) 10.dp else 14.dp))
+            ResumenMod(mod)
         }
 
-        Empuje()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = if (compacto) 12.dp else 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                modifier = Modifier.size(if (compacto) 176.dp else 210.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val g = 1.dp.toPx()
+                    val r = size.minDimension / 2f - 8.dp.toPx()
+                    val tl = Offset(center.x - r, center.y - r)
+                    val sz = Size(r * 2f, r * 2f)
+
+                    for (k in 0 until 60) {
+                        val a = ((k * 6f - 90f) * PI_F) / 180f
+                        val largo = (if (k % 5 == 0) 7.dp else 3.dp).toPx()
+                        val r1 = r + 5.dp.toPx()
+                        val r2 = r1 + 0.4f * largo
+                        val activo = k / 60f <= suave
+                        drawLine(
+                            color = Color.White.copy(alpha = if (activo) 0.6f else 0.15f),
+                            start = Offset(center.x + cos(a) * r1, center.y + sin(a) * r1),
+                            end = Offset(center.x + cos(a) * r2, center.y + sin(a) * r2),
+                            strokeWidth = 0.75.dp.toPx(),
+                        )
+                    }
+
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.12f),
+                        radius = r,
+                        style = Stroke(g),
+                    )
+                    drawArc(
+                        color = Color.White,
+                        startAngle = -90f,
+                        sweepAngle = suave * 360f,
+                        useCenter = false,
+                        topLeft = tl,
+                        size = sz,
+                        style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round),
+                    )
+
+                    val a2 = (giro * PI_F) / 180f
+                    val ri = r - 14.dp.toPx()
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.7f),
+                        radius = 1.6.dp.toPx(),
+                        center = Offset(center.x + cos(a2) * ri, center.y + sin(a2) * ri),
+                    )
+                    drawCircle(
+                        color = Color.White.copy(alpha = 0.06f),
+                        radius = ri,
+                        style = Stroke(g),
+                    )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row(
+                        modifier = Modifier.padding(start = if (compacto) 8.dp else 10.dp),
+                        verticalAlignment = Alignment.Bottom,
+                    ) {
+                        Text(
+                            text = (suave * 100f).toInt().toString(),
+                            color = Color.White,
+                            fontSize = if (compacto) 44.sp else 54.sp,
+                            fontWeight = FontWeight.ExtraLight,
+                            lineHeight = if (compacto) 44.sp else 54.sp,
+                        )
+                        Text(
+                            text = "%",
+                            modifier = Modifier.padding(start = 2.dp, bottom = if (compacto) 6.dp else 8.dp),
+                            color = Tenue,
+                            fontSize = if (compacto) 15.sp else 18.sp,
+                            fontWeight = FontWeight.ExtraLight,
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Etiqueta(if (revision.metodo == Metodo.COPIAR) "Instalando" else "Preparando")
+                }
+            }
+
+            Spacer(Modifier.height(18.dp))
+            AnimatedContent(
+                targetState = texto,
+                modifier = Modifier.fillMaxWidth(),
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(150)) },
+            ) { t ->
+                Text(
+                    text = t,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = Tenue,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Light,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
     }
 }
 
@@ -636,24 +656,56 @@ fun PantallaListo(
 ) {
     var noAbrio by remember { mutableStateOf(false) }
 
-    Contenido {
+    Contenido(
+        abajo = {
+            when (resultado) {
+                is ResultadoInstalacion.Ok -> {
+                    if (noAbrio) {
+                        Text(
+                            text = "No pude abrir Minecraft. Ábrelo tú y busca tu mod.",
+                            modifier = Modifier.padding(bottom = 8.dp),
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Light,
+                        )
+                    }
+                    BotonPrincipal(
+                        texto = "Abrir Minecraft  →",
+                        relleno = true,
+                    ) {
+                        noAbrio = !instalador.abrirMinecraft()
+                    }
+                    BotonTexto("Instalar otro mod", alOtroMod)
+                }
+                is ResultadoInstalacion.Error -> {
+                    BotonPrincipal(
+                        texto = "Intentar otra vez",
+                        relleno = true,
+                        alPulsar = alReintentar,
+                    )
+                    BotonTexto("Elegir otro mod", alOtroMod)
+                }
+            }
+        },
+    ) {
+        val compacto = LocalCompacto.current
         when (resultado) {
             is ResultadoInstalacion.Ok -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MarcaTrazo(ok = true, tam = 58.dp, retardo = 250, grosor = 1.dp)
-                    Spacer(Modifier.width(16.dp))
+                    MarcaTrazo(ok = true, tam = if (compacto) 44.dp else 58.dp, retardo = 250, grosor = 1.dp)
+                    Spacer(Modifier.width(if (compacto) 12.dp else 16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = resultado.titulo,
                             color = Color.White,
-                            fontSize = 19.sp,
+                            fontSize = if (compacto) 16.sp else 19.sp,
                             fontWeight = FontWeight.Light,
-                            lineHeight = 24.sp,
+                            lineHeight = if (compacto) 20.sp else 24.sp,
                         )
                         Text(
                             text = mod.titulo,
                             color = MuyTenue,
-                            fontSize = 13.sp,
+                            fontSize = if (compacto) 11.5.sp else 13.sp,
                             fontWeight = FontWeight.Light,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -662,30 +714,30 @@ fun PantallaListo(
                 }
 
                 if (resultado.detalles.isNotEmpty()) {
-                    Spacer(Modifier.height(22.dp))
+                    Spacer(Modifier.height(if (compacto) 12.dp else 22.dp))
                     Etiqueta(if (resultado.necesitaAccion) "Lo que sigue" else "Cómo usarlo")
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(if (compacto) 2.dp else 4.dp))
                     resultado.detalles.forEachIndexed { idx, d ->
                         Aparece(retardo = idx * 180 + 500) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = if (compacto) 5.dp else 8.dp),
                             ) {
                                 Text(
                                     text = "0${idx + 1}",
-                                    modifier = Modifier.width(38.dp),
+                                    modifier = Modifier.width(if (compacto) 30.dp else 38.dp),
                                     color = Color.White,
-                                    fontSize = 20.sp,
+                                    fontSize = if (compacto) 16.sp else 20.sp,
                                     fontWeight = FontWeight.ExtraLight,
                                 )
                                 Text(
                                     text = d,
-                                    modifier = Modifier.padding(top = 3.dp),
+                                    modifier = Modifier.padding(top = if (compacto) 1.dp else 3.dp),
                                     color = Tenue,
-                                    fontSize = 13.sp,
+                                    fontSize = if (compacto) 11.5.sp else 13.sp,
                                     fontWeight = FontWeight.Light,
-                                    lineHeight = 18.sp,
+                                    lineHeight = if (compacto) 15.sp else 18.sp,
                                 )
                             }
                         }
@@ -701,26 +753,26 @@ fun PantallaListo(
                 }
 
                 if (resultado.necesitaAccion && alReenviar != null) {
-                    Spacer(Modifier.height(18.dp))
+                    Spacer(Modifier.height(if (compacto) 10.dp else 18.dp))
                     Column(
                         Modifier
                             .fillMaxWidth()
                             .marcoFino()
-                            .padding(14.dp),
+                            .padding(if (compacto) 10.dp else 14.dp),
                     ) {
                         Text(
                             text = "¿Minecraft dijo que está duplicado?",
                             color = Color.White,
-                            fontSize = 14.sp,
+                            fontSize = if (compacto) 12.5.sp else 14.sp,
                             fontWeight = FontWeight.Normal,
                         )
                         Text(
                             text = "Mándalo otra vez de una de estas formas:",
                             color = MuyTenue,
-                            fontSize = 12.sp,
+                            fontSize = if (compacto) 11.sp else 12.sp,
                             fontWeight = FontWeight.Light,
                         )
-                        Spacer(Modifier.height(10.dp))
+                        Spacer(Modifier.height(if (compacto) 7.dp else 10.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             BotonChico("Como actualización", Modifier.weight(1f)) {
                                 alReenviar(AccionDuplicado.REEMPLAZAR)
@@ -731,48 +783,21 @@ fun PantallaListo(
                         }
                     }
                 }
-
-                Empuje()
-
-                if (noAbrio) {
-                    Text(
-                        text = "No pude abrir Minecraft. Ábrelo tú y busca tu mod.",
-                        modifier = Modifier.padding(bottom = 8.dp),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Light,
-                    )
-                }
-
-                BotonPrincipal(
-                    texto = "Abrir Minecraft  →",
-                    relleno = true,
-                ) {
-                    noAbrio = !instalador.abrirMinecraft()
-                }
-                BotonTexto("Instalar otro mod", alOtroMod)
             }
 
             is ResultadoInstalacion.Error -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    MarcaTrazo(ok = false, tam = 58.dp, retardo = 250)
-                    Spacer(Modifier.width(16.dp))
+                    MarcaTrazo(ok = false, tam = if (compacto) 46.dp else 58.dp, retardo = 250)
+                    Spacer(Modifier.width(if (compacto) 12.dp else 16.dp))
                     Text(
                         text = "No se pudo instalar",
                         color = Color.White,
-                        fontSize = 19.sp,
+                        fontSize = if (compacto) 17.sp else 19.sp,
                         fontWeight = FontWeight.Light,
                     )
                 }
-                Spacer(Modifier.height(20.dp))
+                Spacer(Modifier.height(16.dp))
                 TextoAvisoGrande(resultado.mensaje)
-                Empuje()
-                BotonPrincipal(
-                    texto = "Intentar otra vez",
-                    relleno = true,
-                    alPulsar = alReintentar,
-                )
-                BotonTexto("Elegir otro mod", alOtroMod)
             }
         }
     }
@@ -810,9 +835,10 @@ fun BotonChico(
     modifier: Modifier,
     alPulsar: () -> Unit,
 ) {
+    val compacto = LocalCompacto.current
     Box(
         modifier = modifier
-            .height(40.dp)
+            .height(if (compacto) 34.dp else 40.dp)
             .border(0.75.dp, Color.White.copy(alpha = 0.6f))
             .clickable(onClick = alPulsar),
         contentAlignment = Alignment.Center,
@@ -820,9 +846,10 @@ fun BotonChico(
         Text(
             text = texto,
             color = Color.White,
-            fontSize = 12.sp,
+            fontSize = if (compacto) 11.sp else 12.sp,
             fontWeight = FontWeight.Normal,
-            letterSpacing = 0.5.sp,
+            letterSpacing = if (compacto) 0.2.sp else 0.5.sp,
+            maxLines = 1,
         )
     }
 }

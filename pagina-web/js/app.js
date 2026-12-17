@@ -14,10 +14,10 @@ const MODS_DATA = [
     name: 'FNAF 1 — Oficina Interactiva',
     category: 'Biomas & Mundo',
     version: 'Bedrock 1.21.100+',
-    latestTag: 'v1.1.1',
+    latestTag: 'v1.1.6',
     format: '.mcaddon',
-    size: '8.5 MB',
-    sizeMB: 8.5,
+    size: '10.2 MB',
+    sizeMB: 10.2,
     downloads: '2.4K',
     downloadsNum: 2400,
     rating: '4.9',
@@ -25,7 +25,7 @@ const MODS_DATA = [
     fpsScore: 4,
     fpsImpact: 'Estable (modelos 3D optimizados)',
     platforms: 'Windows · Android · iOS',
-    experiments: 'Script API (@minecraft/server 2.6)',
+    experiments: 'Script API (@minecraft/server 2.11.0)',
     resolution: 'Texturas pixel-art 16×16',
     apiEngine: 'Script API + entidades personalizadas',
     author: 'Bedrock Archive',
@@ -44,9 +44,9 @@ const MODS_DATA = [
       { title: 'Sonido y subtítulos', desc: 'Más de 100 sonidos, llamadas de teléfono guionizadas y voz con subtítulos en pantalla.' }
     ],
     versions: [
-      { version: 'v1.1.1 Estable', mcVersion: '1.21.100+', date: 'Hoy', size: '8.5 MB', notes: 'Oficina interactiva, pizzería completa y animatrónicos con IA. Incluye Behavior Pack y Resource Pack en un solo archivo.', recommended: true, downloadUrl: 'descargas/mods/FNAF1_Oficina.mcaddon', downloadName: 'FNAF1_Oficina.mcaddon' }
+      { version: 'v1.1.6 Estable', mcVersion: '1.21.100+', date: 'Hoy', size: '10.2 MB', notes: 'Oficina interactiva, pizzería completa y animatrónicos con IA. Incluye Behavior Pack y Resource Pack en un solo archivo.', recommended: true, downloadUrl: 'descargas/mods/FNAF1_Oficina.mcaddon', downloadName: 'FNAF1_Oficina.mcaddon' }
     ],
-    installNote: 'Abre el archivo .mcaddon con Minecraft Bedrock para importar el Behavior Pack y el Resource Pack, actívalos ambos en tu mundo y habilita los trucos. El paquete usa Script API (@minecraft/server 2.6).',
+    installNote: 'Abre el archivo .mcaddon con Minecraft Bedrock para importar el Behavior Pack y el Resource Pack, actívalos ambos en tu mundo y habilita los trucos. El paquete usa Script API (@minecraft/server 2.11.0).',
     gallery: [
       { label: 'PORTADA', caption: 'Arco de BIENVENIDOS en el vestíbulo de la pizzería', src: 'assets/mods/fnaf1/portada-arco.webp' },
       { label: 'CAPTURA 01', caption: 'Fachada y entrada desde el estacionamiento', src: 'assets/mods/fnaf1/fachada.webp' },
